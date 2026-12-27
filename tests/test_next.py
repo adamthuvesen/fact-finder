@@ -193,3 +193,30 @@ def test_a_local_only_case_stays_local_in_the_decision_command(repo_root: Path, 
     )
 
     assert "--local-only" in _next(capsys, case.name)
+
+
+@pytest.mark.parametrize(
+    "slug",
+    ["export-failures-large-workspace-cohort-scheduler-change", "pricing-decision"],
+)
+def test_the_decision_command_creates_a_new_case_of_the_same_shape(
+    repo_root: Path, capsys, slug: str
+) -> None:
+    case = _init(repo_root, slug, "--template", "root-cause")
+    report = case / "report.md"
+    report.write_text(
+        report.read_text(encoding="utf-8").replace(
+            "<!-- research:placeholder -->",
+            "Churn rose from 2 to 3 percent in June, and pricing explains most of it.",
+            1,
+        ),
+        encoding="utf-8",
+    )
+    line = next(
+        entry for entry in _next(capsys, case.name).splitlines() if "--rigour decision" in entry
+    )
+
+    assert main(shlex.split(line.split("run: ", 1)[1])[3:]) == 0
+
+    copy = next(path for path in (repo_root / "research").iterdir() if path != case)
+    assert "Research shape: `root-cause`" in (copy / "brief.md").read_text(encoding="utf-8")

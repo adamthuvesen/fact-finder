@@ -155,6 +155,20 @@ def test_accepting_does_not_make_a_review_stale(repo, capsys) -> None:
     assert "stale" not in capsys.readouterr().out
 
 
+def test_accepting_keeps_crlf_line_endings_and_the_review(repo, capsys) -> None:
+    case = fill_case(repo / "research" / "2026-08-17-filled")
+    report = case / "report.md"
+    original = report.read_bytes().replace(b"\n", b"\r\n")
+    report.write_bytes(original)
+    write_review(case, verdict="blocked")
+
+    assert main(["validate", case.name, "--strict", "--accept", "known"]) == 0
+    capsys.readouterr()
+
+    assert report.read_bytes().startswith(original)
+    assert main(["validate", case.name, "--strict", "--pinned"]) == 0
+
+
 def test_a_repeat_accept_records_the_new_reason(repo, capsys) -> None:
     case = _init(repo, "--rigour", "decision")
     main(["validate", case.name, "--strict", "--accept", "first"])

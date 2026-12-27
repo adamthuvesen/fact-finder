@@ -27,6 +27,7 @@ from .templates import (
     NO_SOURCE_FAMILIES,
     RESEARCH_SHAPE,
     RIGOUR,
+    TEMPLATES,
     brief_template,
     goal_prompt,
     notes_template,
@@ -96,6 +97,17 @@ def _brief_text(
     return with_required_sections(brief, required_fields)
 
 
+def _scaffold_choices(brief: str, template: str) -> tuple[str, str]:
+    """Return the shape and rigour `brief` declares, because validation reads those."""
+    shape = RESEARCH_SHAPE.search(brief)
+    rigour = RIGOUR.search(brief)
+    declared = shape.group(1).lower() if shape else template
+    return (
+        declared if declared in TEMPLATES else template,
+        "exploratory" if rigour and rigour.group(1).lower() == "exploratory" else "decision",
+    )
+
+
 def create_manual(
     repo_root: Path,
     slug: str,
@@ -148,6 +160,7 @@ def create_manual(
         required_fields=required_brief_fields(repo_root),
     )
     case_question = extract_section(brief, "Question") or question or slug
+    template, rigour = _scaffold_choices(brief, template)
 
     parent.mkdir(parents=True, exist_ok=True)
     staging = Path(tempfile.mkdtemp(dir=parent, prefix=f".{case_id}."))
@@ -217,8 +230,11 @@ def resolve_case_path(repo_root: Path, value: str) -> Path:
     if not value:
         raise FileNotFoundError(problem("the case id is empty", "pass a case from `research list`"))
     expected_parent = research_dir(repo_root).resolve()
-    resolved = _resolve_existing_case_path(
-        Path(value), expected_parent
+    direct = Path(value)
+    # A bare slug such as `docs` can also name a folder here, which is not the case it means.
+    shadowed = direct.name == value and direct.resolve().parent != expected_parent
+    resolved = (
+        None if shadowed else _resolve_existing_case_path(direct, expected_parent)
     ) or _resolve_existing_case_path(case_dir(repo_root, value), expected_parent)
     if resolved is not None:
         return resolved

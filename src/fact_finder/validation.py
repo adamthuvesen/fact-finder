@@ -52,6 +52,7 @@ from .templates import (
     PLACEHOLDER,
     RESEARCH_SHAPE,
     RIGOUR,
+    TEMPLATES,
     required_brief_fields,
 )
 
@@ -62,7 +63,6 @@ GATE_LIMITS = (
 # What reading a case can raise. Callers report these as findings, not tracebacks.
 READ_FAILURES = (OSError, UnicodeError, ValueError, RecursionError)
 MIN_SUBSTANTIVE_CONTENT_LENGTH = 60
-VALID_TEMPLATES = frozenset({"exploration", "root-cause", "comparison"})
 Rigour = Literal["exploratory", "decision"]
 NEVER_OVERRIDDEN = frozenset({"safety", "structure"})
 BLOCKS_AT_COMPLETION: dict[Rigour, frozenset[str]] = {
@@ -96,7 +96,10 @@ _ROOT_CAUSE_BRIEF_SECTIONS = (
 THREAD_PATTERN = re.compile(
     r"^###\s+(T[^\n:]*:[^\n]*?)\n(?P<body>.*?)(?=^###\s+T|\Z)", re.MULTILINE | re.DOTALL
 )
-FIELD_PATTERN = re.compile(r"^\*\*(?P<name>[^*]+):\*\*\s*(?P<value>.+)$", re.MULTILINE)
+# A value may start on the next line, but an empty field must not take the next field as its value.
+FIELD_PATTERN = re.compile(
+    r"^\*\*(?P<name>[^*]+):\*\*\s*+(?!\*\*[^*]+:\*\*)(?P<value>.+)$", re.MULTILINE
+)
 SOURCE_OBJECT_BULLET = re.compile(r"(?m)^- +(.*(?:\n[ \t]+.*)*)")
 ACCESS_DATE = re.compile(r"\baccessed\s+(\d{4}-\d{2}-\d{2})\b", re.IGNORECASE)
 BACKTICKED = re.compile(r"`([^`]+)`")
@@ -427,13 +430,13 @@ def _shape_findings(case_path: Path, brief: str) -> list[Finding]:
             )
         ]
     shape = match.group(1).lower()
-    if shape not in VALID_TEMPLATES:
+    if shape not in TEMPLATES:
         return [
             Finding(
                 "format",
                 problem(
                     f"unknown research shape {shape!r}",
-                    f"use one of: {', '.join(sorted(VALID_TEMPLATES))}",
+                    f"use one of: {', '.join(sorted(TEMPLATES))}",
                     file="brief.md",
                     line=line_of(brief, shape),
                 ),

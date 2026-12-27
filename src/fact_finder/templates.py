@@ -20,6 +20,8 @@ RESEARCH_SHAPE = re.compile(
 )
 
 
+TEMPLATES = frozenset({"exploration", "root-cause", "comparison"})
+
 # One line here adds a required brief section: `research init` scaffolds it and `validate`
 # checks it. A consumer adds its own with `required_brief_fields` in its pyproject.toml.
 REQUIRED_BRIEF_FIELDS = ("Question",)

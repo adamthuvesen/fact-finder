@@ -7,10 +7,10 @@ import shlex
 from pathlib import Path
 
 from .io import extract_section, read_text
-from .layout import brief_path
+from .layout import MAX_SLUG_LENGTH, brief_path, slugify
 from .research import case_paths
 from .sources import LOCAL_FAMILY
-from .templates import NO_SOURCE_FAMILIES
+from .templates import NO_SOURCE_FAMILIES, RESEARCH_SHAPE, TEMPLATES
 from .validation import READ_FAILURES, Assessment, assess_case
 
 RUN = "uv run research"
@@ -35,6 +35,13 @@ def case_status(case_path: Path) -> str:
     return f"{result.rigour}-complete"
 
 
+def _decision_slug(case: Path) -> str:
+    """Name the decision case so that `init` cannot shorten it back to this case's slug."""
+    base = DATE_PREFIX.sub("", case.name)
+    suffix = "-rigour" if "decision" in base.split("-") else "-decision"
+    return slugify(base, max_length=MAX_SLUG_LENGTH - len(suffix)) + suffix
+
+
 def _decision_command(case: Path) -> str:
     """Rebuild the init command from the brief, so it can be pasted exactly as printed."""
     brief = read_text(brief_path(case))
@@ -43,12 +50,15 @@ def _decision_command(case: Path) -> str:
         for family in (extract_section(brief, "Allowed Source Families") or "").split(",")
         if family.strip() not in {"", NO_SOURCE_FAMILIES, LOCAL_FAMILY}
     ]
+    match = RESEARCH_SHAPE.search(brief)
+    shape = match.group(1).lower() if match else ""
     context_paths = LOCAL_CONTEXT.findall(extract_section(brief, "Source Constraints") or "")
     return shlex.join(
         [
             *RUN.split(),
             "init",
-            f"{DATE_PREFIX.sub('', case.name)}-decision",
+            _decision_slug(case),
+            *(["--template", shape] if shape in TEMPLATES else []),
             "--rigour",
             "decision",
             "--question",

@@ -272,6 +272,17 @@ def test_resolve_case_path_rejects_outside_short_slug_match(repo_root: Path) -> 
         resolve_case_path(repo_root, "../src")
 
 
+def test_a_slug_that_matches_a_folder_here_still_finds_its_case(
+    repo_root: Path, monkeypatch
+) -> None:
+    monkeypatch.chdir(repo_root)
+    (repo_root / "docs").mkdir()
+    case = repo_root / "research" / "2026-01-01-docs"
+    case.mkdir(parents=True)
+
+    assert resolve_case_path(repo_root, "docs") == case.resolve()
+
+
 def test_resolve_case_path_rejects_a_file_inside_research(repo_root: Path) -> None:
     (repo_root / "research").mkdir()
     (repo_root / "research" / "stray.md").write_text("x", encoding="utf-8")
@@ -487,6 +498,49 @@ def test_from_spec_keeps_the_briefs_own_shape(repo_root, monkeypatch) -> None:
     case_path = _init(repo_root, "shaped", "--from-spec", str(spec), "--template", "root-cause")
 
     assert "root-cause" not in (case_path / "brief.md").read_text(encoding="utf-8")
+
+
+def test_from_spec_scaffolds_the_rigour_and_shape_its_brief_declares(
+    repo_root, monkeypatch
+) -> None:
+    monkeypatch.chdir(repo_root)
+    spec = repo_root / "spec"
+    spec.mkdir()
+    (spec / "brief.md").write_text(
+        "# Brief\n\n## Question\n\nWhy?\n\n## Scope\n\n"
+        "- Research shape: `root-cause`\n- Rigour: `decision`\n",
+        encoding="utf-8",
+    )
+
+    case_path = _init(repo_root, "declared", "--from-spec", str(spec), "--local-only")
+
+    report = (case_path / "report.md").read_text(encoding="utf-8")
+    assert (case_path / "evidence.json").exists()
+    assert templates.EXPLORATORY_LABEL not in report
+    assert "## Ranked Causes" in report
+    assert "## Thread Template" in (case_path / "plan.md").read_text(encoding="utf-8")
+
+
+def test_from_spec_source_sections_are_generated_whatever_their_case(
+    repo_root, monkeypatch, capsys
+) -> None:
+    monkeypatch.chdir(repo_root)
+    spec = repo_root / "spec"
+    spec.mkdir()
+    (spec / "brief.md").write_text(
+        "# Brief\n\n## Question\n\nWhy?\n\n## Source constraints\n\n- Query Snowflake.\n\n"
+        "## Allowed source families\n\nsnowflake\n",
+        encoding="utf-8",
+    )
+    case_path = _init(repo_root, "scoped", "--from-spec", str(spec), "--sources", "web-search")
+    capsys.readouterr()
+
+    assert main(["goal", case_path.name]) == 0
+
+    goal = capsys.readouterr().out
+    assert "Snowflake" not in goal
+    assert "- Web tools" in goal
+    assert "snowflake" not in (case_path / "brief.md").read_text(encoding="utf-8")
 
 
 def test_quick_answer_needs_very_little_ceremony(repo_root, monkeypatch, capsys) -> None:

@@ -236,3 +236,11 @@ class TestGscCli:
 
         assert exit_code == 1
         assert "bad request" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("value", ["20260301", "2026-W10", "2026-W10-1"])
+def test_only_dashed_calendar_dates_are_accepted(value: str, capsys) -> None:
+    with pytest.raises(SystemExit):
+        main(["gsc", "--start-date", value, "--end-date", "2026-04-01", "--dimensions", "query"])
+
+    assert "must be a valid YYYY-MM-DD date" in capsys.readouterr().err
