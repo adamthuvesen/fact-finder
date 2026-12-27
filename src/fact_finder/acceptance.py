@@ -7,7 +7,7 @@ from pathlib import Path
 
 from .evidence_files import ACCEPTED_GAPS_END, ACCEPTED_GAPS_START, without_accepted_gaps
 from .feedback import problem
-from .io import read_text, write_documents
+from .io import write_documents
 from .layout import local_today, report_path
 from .overrides import OVERRIDES_FILE, Override, OverridesFile, load_overrides, one_line
 from .research import resolve_case_path
@@ -56,7 +56,8 @@ def accept_findings(case_path: Path, reason: str, *, pinned: bool = False) -> li
         Override(reason=text, accepted_at=local_today().isoformat(), accepted=accepted),
     ]
     report = report_path(case_path)
-    body = without_accepted_gaps(read_text(report))
+    # Decode the bytes, so CRLF line endings and the reviewed hash survive.
+    body = without_accepted_gaps(report.read_bytes().decode("utf-8"))
     write_documents(
         {
             case_path / OVERRIDES_FILE: json.dumps(

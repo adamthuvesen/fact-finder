@@ -51,10 +51,14 @@ def _non_negative_int(value: str) -> int:
 
 
 def _iso_date(value: str) -> str:
+    message = "must be a valid YYYY-MM-DD date"
     try:
-        date.fromisoformat(value)
+        parsed = date.fromisoformat(value)
     except ValueError as exc:
-        raise argparse.ArgumentTypeError("must be a valid YYYY-MM-DD date") from exc
+        raise argparse.ArgumentTypeError(message) from exc
+    # `fromisoformat` also reads 20260301 and 2026-W10, which break the date order check.
+    if parsed.isoformat() != value:
+        raise argparse.ArgumentTypeError(message)
     return value
 
 

@@ -53,6 +53,7 @@ def replace_markdown_section(text: str, heading: str, body: str) -> str:
     """Replace the body of a `## <heading>` section, appending it if absent.
 
     The section runs from its header to the next `## ` header or end of file.
+    Case is ignored, as in `extract_section`, which reads the section back.
     When the heading appears more than once the first is replaced and the rest
     are left alone with a warning, since silently rewriting several sections
     would be harder to notice than a duplicate heading.
@@ -61,7 +62,7 @@ def replace_markdown_section(text: str, heading: str, body: str) -> str:
     new_section = f"{header}\n\n{body.rstrip()}\n"
 
     lines = text.splitlines(keepends=True)
-    header_indices = [i for i, line in enumerate(lines) if line.strip() == header]
+    header_indices = [i for i, line in enumerate(lines) if line.strip().lower() == header.lower()]
 
     if not header_indices:
         return text.rstrip("\n") + "\n\n" + new_section

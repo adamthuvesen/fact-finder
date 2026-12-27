@@ -25,7 +25,7 @@ from fact_finder.templates import (
     report_template,
     source_objects_template,
 )
-from fact_finder.validation import assess_case, parse_source_objects
+from fact_finder.validation import assess_case, parse_plan_threads, parse_source_objects
 
 
 def build_case(tmp_path: Path, **artifacts: str) -> Path:
@@ -156,6 +156,29 @@ def test_high_priority_thread_without_a_discriminating_test_warns(
     )
 
     assert any("Discriminating Test" in warning for warning in warnings_of(case))
+
+
+def test_an_empty_plan_field_does_not_take_the_next_field_as_its_value() -> None:
+    plan = textwrap.dedent("""\
+        ### T1: Scheduler change
+        **Priority:** high
+        **Strongest Rival:**
+        **Discriminating Test:** Compare weeks
+        **Completion Threshold:**
+        Done when the cohort is named
+        **Cross-Check:**
+        """)
+
+    assert parse_plan_threads(plan) == [
+        (
+            "T1: Scheduler change",
+            {
+                "Priority": "high",
+                "Discriminating Test": "Compare weeks",
+                "Completion Threshold": "Done when the cohort is named",
+            },
+        )
+    ]
 
 
 DEMO = Path(__file__).resolve().parents[1] / "examples" / "demo-export-reliability"
