@@ -8,7 +8,7 @@ The client owns continuation; this repo owns source access, evidence and determi
 - `uv run research next [case]`: next step on a case.
 - `uv run research contract method|evidence`: research and evidence contracts.
 - `make quick`: changed files and local cases under `research/`; edit hook runs it.
-- `make check`: full offline gate before committing; first CI job.
+- `make check`: full offline gate before committing; runs before audit and slow in CI.
 - `make fix`: ruff lint and format fixes.
 - `make verify`: installed CLI via [verify-fact-finder](.agents/skills/verify-fact-finder/SKILL.md).
 - `make slow`: all drives and the negative control, as CI does after check.
